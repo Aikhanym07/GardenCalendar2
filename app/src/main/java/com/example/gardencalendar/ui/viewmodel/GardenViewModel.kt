@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.gardencalendar.data.local.GardenTaskEntity
 import com.example.gardencalendar.data.local.PlantEntity
+import com.example.gardencalendar.data.local.PlantHistoryRow
+import com.example.gardencalendar.data.local.TaskTypeCount
 import com.example.gardencalendar.data.preferences.CachedWeather
 import com.example.gardencalendar.data.preferences.UserSettings
 import com.example.gardencalendar.data.repository.GardenRepository
@@ -34,6 +36,20 @@ class GardenViewModel(private val repository: GardenRepository) : ViewModel() {
 
     val settings: StateFlow<UserSettings> = repository.userSettings
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UserSettings())
+
+    // --- ANALYTICS (ROOM SQL) ---
+    val completedTasksCount: StateFlow<Int> = repository.dao.observeCompletedTasksCount()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
+    val taskStatsByType: StateFlow<List<TaskTypeCount>> = repository.dao.observeTaskStatsByType()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val onTimePercent: StateFlow<Double> = repository.dao.observeOnTimePercent()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0.0)
+
+    val completedHistoryWithPlants: StateFlow<List<PlantHistoryRow>> =
+        repository.dao.observeCompletedHistoryWithPlants()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private val _weatherState = MutableStateFlow<WeatherUiState>(WeatherUiState.Loading)
     val weatherState: StateFlow<WeatherUiState> = _weatherState.asStateFlow()
@@ -94,6 +110,12 @@ class GardenViewModel(private val repository: GardenRepository) : ViewModel() {
                     wateringIntervalDays = wateringDays.coerceAtLeast(1)
                 )
             )
+        }
+    }
+
+    fun updatePlantStage(plant: PlantEntity, stage: String) {
+        viewModelScope.launch {
+            repository.updatePlant(plant.copy(growthStage = stage))
         }
     }
 

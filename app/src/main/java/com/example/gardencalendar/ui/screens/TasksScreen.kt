@@ -1,5 +1,6 @@
 package com.example.gardencalendar.ui.screens
 
+import android.content.Intent
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.view.ContextThemeWrapper
@@ -24,6 +25,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -31,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -44,6 +47,7 @@ private val taskTemplates = listOf("Полив", "Подкормка", "Проп
 
 @Composable
 fun TasksScreen(viewModel: GardenViewModel) {
+    val context = LocalContext.current
     val tasks by viewModel.activeTasks.collectAsState()
     val plants by viewModel.plants.collectAsState()
     val settings by viewModel.settings.collectAsState()
@@ -70,6 +74,25 @@ fun TasksScreen(viewModel: GardenViewModel) {
 
     val datesWithTasks = remember(tasks) {
         tasks.groupingBy { it.dueDate }.eachCount().toList().sortedBy { it.first }
+    }
+
+    val sharePlan = {
+        val label = if (filterBySelectedDate) selectedDate else "все активные"
+        val text = if (visibleTasks.isEmpty()) {
+            "GardenCalendar ($label): задач нет."
+        } else {
+            buildString {
+                appendLine("GardenCalendar — план работ ($label):")
+                visibleTasks.forEachIndexed { idx, t ->
+                    appendLine("${idx + 1}. ${t.title} — ${t.plantName} (${t.dueDate})")
+                }
+            }
+        }
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        context.startActivity(Intent.createChooser(intent, "Поделиться планом"))
     }
 
     Scaffold(
@@ -106,33 +129,47 @@ fun TasksScreen(viewModel: GardenViewModel) {
                         .padding(horizontal = 16.dp, vertical = 14.dp)
                 ) {
                     Row(
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(42.dp)
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.2f)),
-                            contentAlignment = Alignment.Center
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.CalendarMonth,
-                                contentDescription = null,
-                                tint = Color.White
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(42.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = 0.2f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.CalendarMonth,
+                                    contentDescription = null,
+                                    tint = Color.White
+                                )
+                            }
+                            Column {
+                                Text(
+                                    text = "Календарь садовых работ",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                                Text(
+                                    text = "Дата: $selectedDate • Задач на дату: ${tasks.count { it.dueDate == selectedDate }}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xFFE8F5E9)
+                                )
+                            }
                         }
-                        Column {
-                            Text(
-                                text = "Календарь садовых работ",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                            )
-                            Text(
-                                text = "Дата: $selectedDate • Задач на дату: ${tasks.count { it.dueDate == selectedDate }}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFFE8F5E9)
+                        IconButton(onClick = sharePlan) {
+                            Icon(
+                                imageVector = Icons.Default.Share,
+                                contentDescription = "Поделиться планом",
+                                tint = Color.White
                             )
                         }
                     }
@@ -153,11 +190,11 @@ fun TasksScreen(viewModel: GardenViewModel) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 6.dp),
-                    factory = { context ->
+                    factory = { ctx ->
                         val themedContext = if (settings.darkTheme) {
-                            ContextThemeWrapper(context, android.R.style.Theme_DeviceDefault)
+                            ContextThemeWrapper(ctx, android.R.style.Theme_DeviceDefault)
                         } else {
-                            ContextThemeWrapper(context, android.R.style.Theme_DeviceDefault_Light)
+                            ContextThemeWrapper(ctx, android.R.style.Theme_DeviceDefault_Light)
                         }
                         CalendarView(themedContext).apply {
                             setOnDateChangeListener { _, year, month, dayOfMonth ->

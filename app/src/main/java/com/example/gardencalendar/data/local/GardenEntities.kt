@@ -8,7 +8,8 @@ data class PlantEntity(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
     val name: String,
     val plantingSeason: String,      // Сроки посадки (например: "Апрель - Май")
-    val wateringIntervalDays: Int    // Полив каждые N дней
+    val wateringIntervalDays: Int,   // Полив каждые N дней
+    val growthStage: String = "Посев"// Этап роста
 )
 
 @Entity(tableName = "tasks")

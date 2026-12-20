@@ -13,7 +13,7 @@ import java.util.Date
 import java.util.Locale
 
 class GardenRepository(
-    private val dao: GardenDao,
+    val dao: GardenDao,
     private val api: WeatherApi,
     private val settingsDataStore: SettingsDataStore
 ) {

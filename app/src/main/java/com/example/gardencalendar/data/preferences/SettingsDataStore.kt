@@ -20,7 +20,9 @@ data class CachedWeather(
     val region: String,
     val tempUnit: String,
     val updatedAt: String
-)
+) {
+    val windSpeed: Double get() = windspeed
+}
 
 data class UserSettings(
     val region: String = "Астана",

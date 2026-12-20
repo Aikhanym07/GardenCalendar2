@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [PlantEntity::class, GardenTaskEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class GardenDatabase : RoomDatabase() {
@@ -30,6 +30,14 @@ abstract class GardenDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE plants ADD COLUMN growthStage TEXT NOT NULL DEFAULT 'Посев'"
+                )
+            }
+        }
+
         fun getDatabase(context: Context): GardenDatabase {
             return INSTANCE ?: synchronized(this) {
                 Room.databaseBuilder(
@@ -37,7 +45,8 @@ abstract class GardenDatabase : RoomDatabase() {
                     GardenDatabase::class.java,
                     "garden_calendar_db"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .fallbackToDestructiveMigration()
                     .build()
                     .also { INSTANCE = it }
             }

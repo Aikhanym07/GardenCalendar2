@@ -82,8 +82,9 @@ fun AppNavigation(viewModel: GardenViewModel) {
             composable("plants") { PlantsScreen(viewModel) }
             composable("tasks") { TasksScreen(viewModel) }
             composable("history") { HistoryScreen(viewModel) }
-            composable("guide") { GuideScreen(viewModel = viewModel, onPlaySound = playSoftChime) }
+            composable("guide") { GuideScreen(viewModel = viewModel) }
             composable("settings") { SettingsScreen(viewModel) }
+
         }
     }
 }
